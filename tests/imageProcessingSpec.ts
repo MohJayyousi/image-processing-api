@@ -1,32 +1,46 @@
+
 import { resizeImage } from '../src/utils/imageProcessing';
-import fs from 'fs';
 import path from 'path';
+import fs from 'fs';
 
-describe('Image Processing Utility', () => {
-  const fullDir = path.resolve(__dirname, '../images/full');
+describe('Test image processing utility', () => {
   const thumbDir = path.resolve(__dirname, '../images/thumb');
-  const filename = 'test'; // replace with an actual image in images/full
 
-  it('should resize an image and create a new file', async () => {
-    const width = 200;
-    const height = 200;
-    const outputPath = await resizeImage(filename, width, height);
-
-    expect(fs.existsSync(outputPath)).toBeTrue();
+  // Clean up any generated files after tests
+  afterAll(() => {
+    const testFile = path.join(thumbDir, 'fjord_250x250.jpg');
+    if (fs.existsSync(testFile)) {
+      fs.unlinkSync(testFile);
+    }
   });
 
-  it('should return the cached image if it already exists', async () => {
-    const width = 200;
-    const height = 200;
-    const outputPath1 = await resizeImage(filename, width, height);
-    const outputPath2 = await resizeImage(filename, width, height);
-
-    expect(outputPath1).toBe(outputPath2);
+  it('should resize an image and return the output path', async () => {
+    const outputPath = await resizeImage('fjord', 250, 250);
+    expect(fs.existsSync(outputPath)).toBe(true);
   });
 
-  it('should throw an error if the file does not exist', async () => {
-    await expectAsync(resizeImage('nonexistent', 200, 200)).toBeRejectedWithError(
-      'Image does not exist'
-    );
+  it('should return the cached path for a pre-resized image', async () => {
+    // First call to resize
+    const firstPath = await resizeImage('fjord', 300, 300);
+
+    // Second call to resize the same image
+    const cachedPath = await resizeImage('fjord', 300, 300);
+
+    expect(firstPath).toEqual(cachedPath);
+
+    // Clean up the generated file
+    if (fs.existsSync(cachedPath)) {
+      fs.unlinkSync(cachedPath);
+    }
+  });
+
+  it('should throw an error for a non-existent image', async () => {
+    try {
+      await resizeImage('nonexistent', 200, 200);
+      // This should not be reached
+      fail('Expected resizeImage to throw an error');
+    } catch (err: any) {
+      expect(err.message).toBe('Image does not exist');
+    }
   });
 });
